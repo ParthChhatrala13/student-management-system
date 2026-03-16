@@ -8,7 +8,7 @@ from app.schemas.auth import *
 from app.models import *
 from app.models.otp_token import OTP_TokenTable
 
-from app.utils.email import send_otp_email
+from app.utils.email import send_otp_email, EmailSendError
 from app.utils.otp import create_otp
 from app.utils.hashing import hash_password,verify_password
 from app.utils.jwt import create_access_token, create_refreash_token, verify_token,hash_token, create_reset_token
@@ -46,7 +46,8 @@ async def register_user(request:RegisterRequest,db:Session = Depends(get_db)):
         firstname = request.firstname,
         lastname = request.lastname,
         phone = request.phone,
-        date_of_birth = request.date_of_birth
+        date_of_birth = request.date_of_birth,
+        user_id = new_user.user_id
     )
     
     db.add(new_student)
@@ -56,7 +57,13 @@ async def register_user(request:RegisterRequest,db:Session = Depends(get_db)):
     
     otp = create_otp(db , new_user.user_id)
     
-    send_otp_email(request.email, otp.otp_code)
+    try:
+        send_otp_email(request.email, otp.otp_code)
+    except EmailSendError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not send OTP email. Please try again later.",
+        )
     
     return {
         "message": "User registered successfully. Please verify OTP.",
@@ -126,7 +133,13 @@ async def resend_otp(request: ResendOTPRequest, db: Session = Depends(get_db)):
     # Create new OTP
     otp = create_otp(db, user.user_id)
     
-    send_otp_email(request.email, otp.otp_code)
+    try:
+        send_otp_email(request.email, otp.otp_code)
+    except EmailSendError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not send OTP email. Please try again later.",
+        )
 
     return {
         "message": "New OTP sent successfully",
@@ -231,7 +244,13 @@ def forgot_password(email: str, db: Session = Depends(get_db)):
     
     otp = create_otp(db, user.user_id)
     
-    send_otp_email(email, otp.otp_code)
+    try:
+        send_otp_email(email, otp.otp_code)
+    except EmailSendError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not send OTP email. Please try again later.",
+        )
     
     return {"message": "Password reset OTP sent to your email"}
 

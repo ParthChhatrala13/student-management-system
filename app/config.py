@@ -1,4 +1,6 @@
 from pydantic_settings import BaseSettings
+from pydantic_settings import SettingsConfigDict
+from pathlib import Path
 
 class Settings(BaseSettings):
     URL : str
@@ -10,9 +12,12 @@ class Settings(BaseSettings):
     EMAIL_ADDRESS: str
     EMAIL_PASSWORD: str
     CREATE_RESET_TOKEN_MINUTES:int
-    
-    class Config:
-        env_file = ".env"
+
+    model_config = SettingsConfigDict(
+        env_file=str(Path(__file__).resolve().parent.parent / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
         
         
 settings = Settings()

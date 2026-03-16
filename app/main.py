@@ -20,17 +20,35 @@ sentry_sdk.init(
 
 
 # ---------------- LOGGING SETUP (ELK) ----------------
-logging.basicConfig(
-    filename="app.log",
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(message)s"
-)
+try:
+    logging.basicConfig(
+        filename="app.log",
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)s | %(message)s",
+        encoding="utf-8",
+    )
+except PermissionError:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)s | %(message)s",
+    )
 
 logger = logging.getLogger(__name__)
 
 
+from fastapi.middleware.cors import CORSMiddleware
+
 # ---------------- FASTAPI APP ----------------
 app = FastAPI()
+
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # In production, replace with specific origins
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # ---------------- PROMETHEUS METRICS ----------------

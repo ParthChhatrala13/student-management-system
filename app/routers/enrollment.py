@@ -48,7 +48,7 @@ def all_enrollment(db: Session = Depends(get_db),current_user = Depends(get_curr
 @router.get("/GEt-Student-Course/{id}")
 def get_student_courses(id: UUID, db: Session = Depends(get_db),current_user = Depends(get_current_user)):
     
-    if current_user.role != "student" or "admin":
+    if current_user.role not in ["student", "admin"]:
         raise HTTPException(status_code=403, detail="Invalid Role")
 
     enrollments = db.query(EnrollmentTable).filter(
@@ -69,7 +69,7 @@ def get_course_students(id: UUID, db: Session = Depends(get_db),current_user = D
 
     return enrollments
 
-@router.delete("Delete/{id}")
+@router.delete("/Delete/{id}")
 def delete_enrollment(id: UUID, db: Session = Depends(get_db),current_user = Depends(get_current_user)):
     
     if current_user.role != "admin":

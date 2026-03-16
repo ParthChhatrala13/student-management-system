@@ -1,14 +1,28 @@
 from email.message import EmailMessage
 import smtplib #Used to connect to Gmail SMTP server.
+import logging
 from app.config import settings
+
+logger = logging.getLogger(__name__)
+
+
+class EmailSendError(RuntimeError):
+    pass
+
 
 def send_otp_email(to_email: str, otp: str):
     try:
+        otp_expire_minutes = getattr(settings, "OTP_EXPIRE_MINUTES", 5)
+
         msg = EmailMessage()
         msg["Subject"] = "Verify Your Account -OTP"
         msg["From"] = settings.EMAIL_ADDRESS
         msg["To"] = to_email
         msg["Reply-To"] = settings.EMAIL_ADDRESS
+
+        msg.set_content(
+            f"Your OTP is: {otp}\n\nThis OTP will expire in {otp_expire_minutes} minutes.\n"
+        )
         
         # msg.set_content(
         #     f"""
@@ -68,7 +82,7 @@ def send_otp_email(to_email: str, otp: str):
 
         <div class="otp">{otp}</div>
 
-        <p>This OTP will expire in <strong>5 minutes</strong>.</p>
+        <p>This OTP will expire in <strong>{otp_expire_minutes} minutes</strong>.</p>
 
         <p>If you did not request this verification, please ignore this email.</p>
 
@@ -81,12 +95,15 @@ def send_otp_email(to_email: str, otp: str):
 </html>
             """, subtype="html")
 
-        with smtplib.SMTP("smtp.gmail.com", 587) as server:
-                server.starttls()
-                server.login(settings.EMAIL_ADDRESS, settings.EMAIL_PASSWORD)
-                server.send_message(msg)
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(settings.EMAIL_ADDRESS, settings.EMAIL_PASSWORD)
+            server.send_message(msg)
                 
-        print("Email sent successfully:")
+        logger.info("OTP email sent to %s", to_email)
         
     except Exception as e:
-        print("Email sending failed:", e)
+        logger.exception("OTP email sending failed to %s", to_email)
+        raise EmailSendError("Failed to send OTP email") from e

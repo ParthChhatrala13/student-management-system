@@ -30,19 +30,40 @@ def find_student(id:UUID ,db: Session = Depends(get_db),current_user = Depends(g
     
     return id
 
+@router.get("/me")
+def my_profile(db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+
+    if current_user.role not in ["student", "admin"]:
+        raise HTTPException(status_code=403, detail="Invalid Role")
+
+    profile = db.query(Student_ProfileTable).filter(
+        Student_ProfileTable.user_id == current_user.user_id
+    ).first()
+
+    if not profile:
+        raise HTTPException(status_code=404, detail="Student profile not found")
+
+    return profile
+
 @router.put("/Update-student/{id}")
-def update_student(request: studentPhoneRequest, db:Session = Depends(get_db),current_user = Depends(get_current_user)):
+def update_student(id: UUID, request: studentPhoneRequest, db:Session = Depends(get_db),current_user = Depends(get_current_user)):
     
-    if current_user.role != "student" or "admin":
+    if current_user.role not in ["student", "admin"]:
         raise HTTPException(status_code=403, detail="Invalid Role")
     
-    phone  = Student_ProfileTable(
-        phone = request.phone
-    )
-    db.add(phone)
+    student = db.query(Student_ProfileTable).filter(Student_ProfileTable.student_id == id).first()
+
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    if current_user.role == "student" and student.user_id != current_user.user_id:
+        raise HTTPException(status_code=403, detail="You can only update your own profile")
+
+    student.phone = request.phone
     db.commit()
+    db.refresh(student)
     
-    return {"massege": "Phone number Updated"}
+    return {"message": "Phone number updated", "student": student}
 
 @router.put("/Update-student-admin/{id}")
 def update_admin(id:UUID, request:StudentRequestAdmin, db: Session = Depends(get_db),current_user = Depends(get_current_user)):
@@ -50,22 +71,19 @@ def update_admin(id:UUID, request:StudentRequestAdmin, db: Session = Depends(get
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Admin Only")
     
-    student = db.query(Student_ProfileTable).filter(Student_ProfileTable.user_id == id)
+    student = db.query(Student_ProfileTable).filter(Student_ProfileTable.student_id == id).first()
     
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     
-    student = Student_ProfileTable(
-        firstname = request.firstname,
-        lastname = request.lastname,
-        phone = request.phone,
-        date_of_birth = request.date_of_birth
-    )
-    
-    db.add(student)
+    student.firstname = request.firstname
+    student.lastname = request.lastname
+    student.phone = request.phone
+    student.date_of_birth = request.date_of_birth
     db.commit()
+    db.refresh(student)
     
-    return {"massege": "student Updated successfully"}
+    return {"message": "Student updated successfully", "student": student}
     
     
         

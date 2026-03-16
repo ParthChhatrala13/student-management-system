@@ -55,37 +55,35 @@ def update_course(id:UUID, request:CourseUpdate, db: Session = Depends(get_db),c
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Admin Only")
     
-    course = db.query(CourseTable).filter(CourseTable.course_id == id)
+    course = db.query(CourseTable).filter(CourseTable.course_id == id).first()
     
     if not course:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     
-    course = CourseTable(
-        title = request.title,
-        description = request.description,
-        credit_hours = request.credit_hours,
-        max_students = request.max_students
-        
-    )
-    
-    db.add(course)
+    course.title = request.title
+    course.description = request.description
+    course.credit_hours = request.credit_hours
+    course.max_students = request.max_students
     db.commit()
+    db.refresh(course)
     
-    return {"massege": "student Updated successfully"}
+    return {"message": "Course updated successfully", "course": course}
 
-@router.delete("Delete/{id}")
+@router.delete("/Delete/{id}")
 def delete_course(id:UUID, db: Session = Depends(get_db),current_user = Depends(get_current_user)):
     
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Admin Only")
     
     delete_course = db.query(CourseTable).filter(CourseTable.course_id == id).first()
+
+    if not delete_course:
+        raise HTTPException(status_code=404, detail="Course not found")
     
     db.delete(delete_course)
     db.commit()
-    db.refresh(delete_course)
     
-    return {"massege": "Course Deleted successfully"}
+    return {"message": "Course deleted successfully"}
     
     
         

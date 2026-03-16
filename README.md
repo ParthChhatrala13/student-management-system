@@ -58,6 +58,21 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
+## Frontend (React + Vite)
+
+The frontend lives in `frontend/` and talks to the FastAPI backend.
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Optional: set backend URL via `frontend/.env`:
+
+```bash
+VITE_API_URL=http://127.0.0.1:8000
+```
 
 ## API Docs
 
